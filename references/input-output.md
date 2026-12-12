@@ -80,7 +80,8 @@ See the matching three files in `assets/examples/`. Do not combine with `--input
 - `layout-001.svg`, etc.: one drawing per grouped pattern with repeat count.
 - `report.pdf`: first page starts with required stock quantities and the cutting
   list (long tables continue before layouts). Each pattern has a full page
-  with vector geometry and its sheet quantity below. Unplaced parts appear last.
+  with vector geometry and its sheet quantity below. Leftover pieces (offcuts)
+  appear last; unplaced requested parts are reported in the overview.
   Noto Sans is embedded; no browser, network or external PDF package is needed.
 
 PDF paper is selected by CLI option `--paper-size a4` (default) or
@@ -90,6 +91,14 @@ use readable text, and boundaries are high contrast for printing. This does
 not change placements, stock counts or cutting dimensions.
 PDF and SVG use white parts with black outlines and diagonally hatched
 waste/trim. Cut lines are dashed. There are no colored part fills.
+
+Offcuts come from each used sheet's `waste` and `waste_classification`, grouped
+by layout, stock row, material, grain, dimensions and type. Quantities count
+actual regions on every used sheet, including repeats; they do not include
+unused stock or kerf. The appendix distinguishes reusable pieces, scrap and
+edge trims. For Nested, disjoint remainder rectangles are accounting regions
+and may require further cuts to become separate physical pieces. `unplaced`
+still means requested parts that the search did not place, not leftover stock.
 
 Stdout is JSON. Exit 0: validated complete/partial result; 2: input/I/O error;
 3: result failed validation; 130: interrupted with no completed report. Missing

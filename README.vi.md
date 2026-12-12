@@ -87,8 +87,12 @@ Ví dụ nhỏ xếp đủ **8 chi tiết trên 1 tấm**. Engine cũng nhận d
 
 PDF bắt đầu bằng số tấm ván sử dụng và danh sách chi tiết cần cắt. Nếu danh
 sách dài, bảng tiếp tục ở các trang tổng hợp kế tiếp. Mỗi mẫu cắt có một
-trang riêng, sơ đồ vector lớn và số tấm cần cắt ngay bên dưới. Chi tiết
-rớt được liệt kê ở cuối, gồm số lượng, kích thước, nguyên liệu và lý do.
+trang riêng, sơ đồ vector lớn và số tấm cần cắt ngay bên dưới. **Chi tiết rớt
+là các mảnh ván còn thừa sau khi cắt**, được liệt kê ở cuối với kích thước,
+nguyên liệu, thớ gỗ, số lượng và mẫu cắt/tấm kho tương ứng. Bảng phân biệt
+mảnh còn dùng được, phế nhỏ và phần xén cạnh; không tính mùn mạch cưa hoặc
+ván kho chưa cắt. Chi tiết yêu cầu chưa xếp được được báo riêng trong phần
+tổng hợp trước các sơ đồ.
 Engine không còn xuất báo cáo HTML.
 
 **Khi in giấy:** mặc định là A4. Trang sơ đồ tự chọn hướng dọc hoặc ngang để
@@ -112,14 +116,14 @@ chi tiết trên 49 tấm**, dùng **1 mẫu cắt lặp** và đạt **91,7% hi
 diện tích ván thô**. Các con số này thuộc bộ dữ liệu mẫu, không phải cam kết
 cho mọi đơn cắt.
 
-| Trang đầu: đơn cắt và ván sử dụng | Trang cuối: chi tiết rớt (ví dụ partial) |
+| Trang đầu: đơn cắt và ván sử dụng | Trang cuối: mảnh ván thừa sau cắt |
 | --- | --- |
-| ![Trang tổng hợp PDF](docs/images/report-overview.png) | ![Trang chi tiết rớt của PDF](docs/images/report-unplaced.png) |
+| ![Trang tổng hợp PDF](docs/images/report-overview.png) | ![Bảng mảnh ván thừa của PDF](docs/images/report-offcuts.png) |
 
 - [Dữ liệu 588 chi tiết](assets/examples/mdf-588.json)
 - [Báo cáo PDF mẫu](docs/examples/mdf-588/report.pdf) — có trang tổng hợp và trang riêng cho sơ đồ cắt.
 - [Sơ đồ vector SVG](docs/examples/mdf-588/layout-001.svg)
-- [PDF đơn partial có chi tiết rớt ở cuối](docs/examples/partial/report.pdf)
+- [PDF đơn partial: chi tiết chưa xếp ở phần tổng hợp, mảnh thừa ở cuối](docs/examples/partial/report.pdf)
 - [Bản A3 để in lớn](docs/examples/mdf-588/report-a3.pdf)
 
 ## Dành cho agent khác và người đóng góp

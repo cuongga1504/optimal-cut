@@ -81,7 +81,8 @@ Trên macOS/Linux dùng `python3`. Thư mục kết quả phải mới hoặc đ
 đổi tên khi kiểm tra lại. Kết quả mong đợi: `complete`, đủ **8 chi tiết trên
 1 tấm**, `valid: true`. Mở `output/first-check/report.pdf`.
 PDF bắt đầu bằng đơn cắt và số ván cần dùng, tiếp theo là các trang sơ đồ lớn,
-cuối cùng mới tới chi tiết rớt. Khổ giấy mặc định A4; thêm `--paper-size a3`
+cuối cùng là chi tiết rớt, tức mảnh ván còn thừa sau cắt. Chi tiết yêu cầu
+chưa xếp được được báo riêng ở phần tổng hợp. Khổ giấy mặc định A4; thêm `--paper-size a3`
 vào lệnh optimize khi muốn in lớn trên A3. Chọn đúng khổ giấy khi in.
 
 Muốn thử bộ lớn, thay đầu vào bằng `assets/examples/mdf-588.json` và chọn

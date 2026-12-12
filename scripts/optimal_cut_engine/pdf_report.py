@@ -1,4 +1,4 @@
-"""Print-ready cutting reports: order first, large layouts, unplaced last."""
+"""Print-ready reports: order first, large layouts, leftover pieces last."""
 
 from collections import Counter
 
@@ -7,6 +7,26 @@ from .pdf import Document
 
 INK = (0, 0, 0)
 HEADING = (.15, .15, .15)
+
+
+def offcut_rows(result):
+    """Count actual remaining rectangles, preserving stock, grain and layout.
+
+    Use every sheet, not representative waste multiplied by pattern count:
+    layout grouping compares placements/cuts and does not compare waste.
+    Kerf and unused stock are not remaining pieces.
+    """
+    counts = Counter()
+    for pattern in result["patterns"]:
+        for index in pattern["sheet_indices"]:
+            sheet = result["sheets"][index]
+            for rect, kind in zip(sheet["waste"], sheet["waste_classification"]):
+                counts[(pattern["id"], sheet["stock_id"], sheet["material"],
+                        sheet["grain"], rect[2], rect[3], kind)] += 1
+    order = {"reusable": 0, "scrap": 1, "trim": 2}
+    keys = sorted(counts, key=lambda k: (k[0], k[1], order[k[6]], -k[4] * k[5], k[4], k[5]))
+    return [dict(layout_id=k[0], stock_id=k[1], material=k[2], grain=k[3],
+                 length=k[4], width=k[5], classification=k[6], quantity=counts[k]) for k in keys]
 
 
 class Report:
@@ -56,7 +76,7 @@ class Report:
                 # A row taller than a whole page must begin in the remaining
                 # space, then split; do not leave an empty first-page table.
                 if self.y + height > bottom and (height <= bottom - 144 or bottom - self.y < 25):
-                    self.start("Unplaced parts (continued)" if title == "Unplaced inventory" else "Cutting order (continued)")
+                    self.start("Leftover pieces (continued)" if title == "Offcut inventory" else "Cutting order (continued)")
                     heading(True)
                 capacity = max(1, int((bottom - self.y - 12) // 13))
                 take = min(max_lines, capacity)
@@ -70,7 +90,7 @@ class Report:
                 self.page.line(36, self.y + height, self.page.width - 36, self.y + height, (.84, .84, .84))
                 self.y += height
                 if any(columns):
-                    self.start("Unplaced parts (continued)" if title == "Unplaced inventory" else "Cutting order (continued)")
+                    self.start("Leftover pieces (continued)" if title == "Offcut inventory" else "Cutting order (continued)")
                     heading(True)
         self.y += 22
 
@@ -152,7 +172,7 @@ def pdf_report(job, result, paper_size="a4"):
                      f"Patterns: {summary['unique_patterns']}", 13, HEADING)
     report.paragraph(f"Method: {result['settings']['method']} · Kerf: {result['settings']['blade_width']:g} mm · "
                      f"Gross utilization: {summary['utilization_percent']:g}% · Status: {result['status']}")
-    report.paragraph("Heuristic result; global optimality is not proven. Unplaced parts, if any, are listed at the end.", 9)
+    report.paragraph("Heuristic result; global optimality is not proven. Leftover pieces after cutting are listed at the end.", 9)
     report.paragraph("Diagram labels use the part IDs below. Dimensions are in mm; do not measure the drawing. Very small parts can be inspected in SVG/JSON.", 9)
     used = Counter(sheet["stock_id"] for sheet in result["sheets"])
     stock_rows = [[f"{s['id']} · {s['label']}", s["material"], f"{s['length']} × {s['width']}",
@@ -164,12 +184,8 @@ def pdf_report(job, result, paper_size="a4"):
                  [180, 130, 85, 50, 78.28],
                  [[f"{p['id']} · {p['label']}", p["material"], f"{p['length']} × {p['width']}",
                    str(p["quantity"]), p["grain"]] for p in parts])
-    for pattern in result["patterns"]:
-        report.layout(pattern, result["sheets"][pattern["representative"]], result["settings"])
     if result["unplaced"]:
-        report.start("Unplaced parts")
-        report.paragraph(f"{sum(p['quantity'] for p in result['unplaced'])} parts remain unplaced.", 13, HEADING)
-        report.paragraph("Not placed does not prove that stock is insufficient. Review material, dimensions, grain, trims and search settings.", 9)
+        report.paragraph(f"Requested parts not placed: {sum(p['quantity'] for p in result['unplaced'])}. These are not offcuts.", 11, HEADING)
         lookup = {p["id"]: p for p in parts}
         reasons = {"missing_material": "No matching material", "no_fitting_stock": "No fitting stock", "not_placed": "Not placed by search"}
         rows = []
@@ -179,4 +195,24 @@ def pdf_report(job, result, paper_size="a4"):
                          f"{part['length']} × {part['width']}", str(missing["quantity"]), reasons[missing["reason"]]])
         report.table("Unplaced inventory", ["Part / ID", "Material", "Size (mm)", "Qty", "Reason"],
                      [160, 110, 75, 40, 138.28], rows)
+        report.paragraph("Not placed does not prove that stock is insufficient. Review material, dimensions, grain, trims and search settings.", 9)
+    for pattern in result["patterns"]:
+        report.layout(pattern, result["sheets"][pattern["representative"]], result["settings"])
+    report.start("Leftover pieces (offcuts)")
+    offcuts = offcut_rows(result)
+    if offcuts:
+        quantity = sum(row["quantity"] for row in offcuts)
+        area = sum(row["length"] * row["width"] * row["quantity"] for row in offcuts) / 1e6
+        report.paragraph(f"{quantity} remaining pieces / regions · {area:.4f} m² total", 13, HEADING)
+        report.paragraph("Hatched regions remaining on used sheets. Quantities are totals across all sheets in each layout, including repeated patterns. Kerf and unused stock are excluded.", 9)
+        report.paragraph(f"Reusable: both dimensions meet {result['settings']['minimal_useful_size']:g} mm. Smaller pieces are scrap; edge trims are listed separately.", 9)
+        if result["settings"]["method"] == "nested":
+            report.paragraph("Nested: these rectangles partition the remaining area; they may require additional cuts before collection as individual pieces.", 9)
+        names = {"reusable": "Reusable", "scrap": "Scrap", "trim": "Edge trim"}
+        report.table("Offcut inventory", ["Layout / stock", "Material / grain", "Size (mm)", "Total qty", "Type"],
+                     [95, 170, 95, 60, 103.28],
+                     [[f"L{r['layout_id']} / {r['stock_id']}", f"{r['material']} · {r['grain']}",
+                       f"{r['length']:g} × {r['width']:g}", str(r["quantity"]), names[r["classification"]]] for r in offcuts])
+    else:
+        report.paragraph("No leftover pieces. No waste or trim rectangles were produced on used sheets.", 11)
     return report.finish()

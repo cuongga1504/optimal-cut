@@ -79,8 +79,12 @@ validation outcome. Link `report.pdf`, `result.json`, and relevant SVGs.
 
 The PDF starts with stock quantities and the requested parts list; long lists
 continue before the diagrams. Each pattern has its own full page with
-the required sheet quantity below the vector diagram. Unplaced-part details
-are last. Do not create an HTML report as a substitute. Keep `assets/fonts/`
+the required sheet quantity below the vector diagram. **Offcuts are last**:
+these are the remaining material pieces/regions after cutting, not requested
+parts that failed to fit. The appendix includes size, material/grain, total
+quantity across used sheets, source layout/stock, and reusable/scrap/trim type.
+Unplaced requested parts are reported in the overview before diagrams. Do not
+create an HTML report as a substitute. Keep `assets/fonts/`
 with the scripts so the bundled Vietnamese-capable font can be embedded.
 PDF defaults to A4 and chooses diagram orientation to maximize usable size.
 Use `--paper-size a3` when the user requests a larger A3 print. Print on matching

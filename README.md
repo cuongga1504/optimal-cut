@@ -87,8 +87,11 @@ The small example places **8 parts on 1 sheet**. CSV input is also supported.
 The PDF begins with stock quantities and the parts list. Long lists continue
 onto additional overview pages. Each cutting pattern then gets a full
 page with a large vector diagram and its required sheet quantity directly
-below. Any unplaced parts are listed on the final pages, with quantities,
-dimensions, materials and reasons. No HTML report is generated.
+below. The final pages list **offcuts: the material remaining after cutting**,
+with dimensions, material/grain, quantities and source layout/stock. Reusable
+pieces, scrap and edge trims are distinguished; kerf and uncut stock are
+excluded. Requested parts that could not be placed are reported separately in
+the overview, before layouts. No HTML report is generated.
 
 **For printing:** A4 is the default. Diagram pages automatically choose
 portrait or landscape to maximize the drawing, with high-contrast boundaries
@@ -111,14 +114,14 @@ dataset places **588 / 588 parts on 49 sheets**, with **1 repeated pattern**
 and **91.7% gross material utilization**. Counts apply to this dataset, not
 every cutting job.
 
-| First page: order and stock requirements | Last pages: unplaced parts (partial example) |
+| First page: order and stock requirements | Last pages: remaining material after cutting |
 | --- | --- |
-| ![PDF order summary](docs/images/report-overview.png) | ![PDF unplaced-parts appendix](docs/images/report-unplaced.png) |
+| ![PDF order summary](docs/images/report-overview.png) | ![PDF offcut inventory](docs/images/report-offcuts.png) |
 
 - [588-part input](assets/examples/mdf-588.json)
 - [Downloadable example report](docs/examples/mdf-588/report.pdf) — includes an order page and a full-page cutting diagram.
 - [Vector cutting layout](docs/examples/mdf-588/layout-001.svg)
-- [Partial-job PDF with unplaced parts at the end](docs/examples/partial/report.pdf)
+- [Partial-job PDF: unplaced requests in the overview, offcuts at the end](docs/examples/partial/report.pdf)
 - [A3 large-print version](docs/examples/mdf-588/report-a3.pdf)
 
 ## For other agents and contributors

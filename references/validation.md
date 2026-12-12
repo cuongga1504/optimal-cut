@@ -56,8 +56,10 @@ It also builds and extracts the ZIP and executes it with Python site packages
 disabled from a different working directory. Repository CI runs the same suite
 on Windows, Linux and macOS with Python 3.10 and 3.14.
 
-PDF checks cover first-page parts/stock, pattern quantities, last-page unplaced
-inventory, all-unplaced jobs, long table pagination and Vietnamese text.
+PDF checks cover first-page parts/stock, pattern quantities, last-page offcut
+inventory, separate unplaced requests, all-unplaced jobs, long tables and Vietnamese text.
+Offcut quantities and areas must match actual `waste` rectangles on every used
+sheet, including repeated patterns; do not count unused stock or kerf.
 When changing report layout, also render the PDFs with Poppler and visually
 inspect complete, partial and long-list examples. The PDF embeds the bundled
 Noto Sans font; unsupported glyphs use visible code-point notation. JSON and

@@ -20,7 +20,7 @@ sys.path.insert(0, str(SKILL / "scripts"))
 
 from optimal_cut_engine.model import InputError, load_job, ticks
 from optimal_cut_engine.report import svg_for
-from optimal_cut_engine.pdf_report import pdf_report
+from optimal_cut_engine.pdf_report import offcut_rows, pdf_report
 from optimal_cut_engine.result import build_result, validate_result
 from optimal_cut_engine.search import optimize
 
@@ -270,11 +270,11 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("Cánh, tủ <test>", pages[0])
         self.assertIn("Stock sheets required: 1", pages[0])
         self.assertIn("Parts to cut", pages[0])
-        self.assertEqual(len(pages), 2)
+        self.assertEqual(len(pages), 3)
         self.assertIn("Cutting layout 1", pages[1])
         self.assertIn("Quantity: 1 sheet using this layout", pages[1])
 
-    def test_pdf_unplaced_is_last_and_contains_full_part_information(self):
+    def test_pdf_unplaced_is_in_overview_and_offcuts_are_last(self):
         data = sample()
         data["stock"][0]["quantity"] = 1
         data["parts"][0]["quantity"] = 5
@@ -283,10 +283,12 @@ class ValidationTests(unittest.TestCase):
         pages = pdf_page_texts(pdf_report(job, result))
         self.assertIn("Parts to cut", pages[0])
         self.assertIn("Cutting layout 1", pages[1])
-        self.assertIn("Unplaced parts", pages[-1])
-        self.assertIn("Other material", pages[-1])
-        self.assertIn("No matching material", pages[-1])
-        self.assertIn("Not placed by search", pages[-1])
+        self.assertIn("Unplaced inventory", pages[0])
+        self.assertIn("Other material", pages[0])
+        self.assertIn("No matching material", pages[0])
+        self.assertIn("Not placed by search", pages[0])
+        self.assertIn("Leftover pieces", pages[-1])
+        self.assertNotIn("Other material", pages[-1])
 
     def test_pdf_all_unplaced_does_not_create_an_empty_layout(self):
         data = sample()
@@ -295,7 +297,8 @@ class ValidationTests(unittest.TestCase):
         pages = pdf_page_texts(pdf_report(job, result))
         self.assertEqual(len(pages), 2)
         self.assertIn("Stock sheets required: 0", pages[0])
-        self.assertIn("No fitting stock", pages[-1])
+        self.assertIn("No fitting stock", pages[0])
+        self.assertIn("No leftover pieces", pages[-1])
         self.assertFalse(any("Cutting layout" in page for page in pages))
 
     def test_pdf_long_tables_and_cells_paginate_without_losing_rows(self):
@@ -311,7 +314,7 @@ class ValidationTests(unittest.TestCase):
         joined = "\n".join(pages)
         for i in range(40):
             self.assertIn(f"P{i} · Ván", joined)
-        self.assertTrue(pages[-1].startswith("OPTIMAL CUT\nUnplaced"))
+        self.assertTrue(pages[-1].startswith("OPTIMAL CUT\nLeftover"))
 
     def test_pdf_nfc_and_unsupported_scripts_remain_visible(self):
         data = sample()
@@ -359,6 +362,63 @@ class ValidationTests(unittest.TestCase):
         diagram = contents[1]
         self.assertEqual(diagram.count(b" re W n"), len(sheet["placements"]) + len(sheet["waste"]))
         self.assertIn(b"1 1 1 rg", diagram)
+
+    def test_offcuts_count_repeats_trim_and_scrap_without_unused_stock_or_kerf(self):
+        data = sample()
+        data["parts"][0].update(length=80, width=50, quantity=2)
+        data["stock"][0].update(quantity=3, trim_top=2, trim_left=2)
+        data["settings"]["minimal_useful_size"] = 20
+        job, result = solve(data)
+        rows = offcut_rows(result)
+        self.assertEqual(result["summary"]["sheets_used"], 2)
+        self.assertEqual({r["classification"] for r in rows}, {"reusable", "scrap", "trim"})
+        self.assertTrue(all(r["quantity"] % 2 == 0 for r in rows))
+        self.assertEqual(sum(r["quantity"] for r in rows), sum(len(s["waste"]) for s in result["sheets"]))
+        self.assertAlmostEqual(sum(r["length"] * r["width"] * r["quantity"] for r in rows),
+                               result["summary"]["waste_area_mm2"], places=2)
+        pages = pdf_page_texts(pdf_report(job, result))
+        self.assertIn("Offcut inventory", pages[-1])
+        self.assertIn("Reusable", pages[-1])
+        self.assertIn("Edge trim", pages[-1])
+        self.assertNotIn("Unplaced inventory", pages[-1])
+
+    def test_offcut_inventory_reads_every_sheet_not_only_representative(self):
+        data = sample("nested", False)
+        data["parts"][0].update(length=80, width=80, quantity=2)
+        job, result = solve(data)
+        self.assertEqual(len(result["patterns"]), 1)
+        sheet = result["sheets"][1]
+        x, y, w, h = sheet["waste"][0]
+        kind = sheet["waste_classification"][0]
+        sheet["waste"][0:1] = [[x, y, w, h / 2], [x, y + h / 2, w, h / 2]]
+        sheet["waste_classification"][0:1] = [kind, kind]
+        # Alternate partition fixture tests report aggregation, not packer validation.
+        rows = offcut_rows(result)
+        self.assertEqual(sum(r["quantity"] for r in rows), sum(len(s["waste"]) for s in result["sheets"]))
+        self.assertAlmostEqual(sum(r["length"] * r["width"] * r["quantity"] for r in rows),
+                               result["summary"]["waste_area_mm2"], places=2)
+        self.assertIn("may require additional cuts", "\n".join(pdf_page_texts(pdf_report(job, result))))
+
+    def test_offcut_appendix_paginates_with_remaining_piece_rows(self):
+        data = sample("nested", False)
+        data["parts"][0]["quantity"] = 1
+        job, result = solve(data)
+        sheet = result["sheets"][0]
+        x, y, w, h = sheet["waste"][0]
+        heights = [i / 10 for i in range(1, 26)]
+        heights.append(round(h - sum(heights), 1))
+        self.assertGreater(heights[-1], 0)
+        pieces = []
+        for height in heights:
+            pieces.append([x, y, w, height])
+            y = round(y + height, 1)
+        kind = sheet["waste_classification"][0]
+        sheet["waste"][0:1] = pieces
+        sheet["waste_classification"][0:1] = [kind] * len(pieces)
+        # Many small remainder regions exercise the report's pagination directly.
+        pages = pdf_page_texts(pdf_report(job, result))
+        self.assertTrue(pages[-1].startswith("OPTIMAL CUT\nLeftover pieces (continued)"))
+        self.assertIn("Offcut inventory (continued)", pages[-1])
 
 
 class CliTests(unittest.TestCase):
