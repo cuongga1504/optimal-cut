@@ -91,7 +91,7 @@ class Page:
         self.font, self.width, self.height = font, width, height
         self.commands = []
 
-    def text(self, x, y, text, size=10, color=(.12, .20, .25), align="left", rotate=False):
+    def text(self, x, y, text, size=10, color=(0, 0, 0), align="left", rotate=False):
         value = self.font.clean(text)
         width = self.font.width(value, size)
         if align == "center":
@@ -117,7 +117,7 @@ class Page:
                         ("B" if fill is not None and stroke is not None else "f" if fill is not None else "S"))
         self.commands.append("\n".join(commands + ["Q"]))
 
-    def line(self, x1, y1, x2, y2, color=(.3, .4, .45), width=.5, dashed=False):
+    def line(self, x1, y1, x2, y2, color=(.3, .3, .3), width=.5, dashed=False):
         dash = "[3 2] 0 d" if dashed else "[] 0 d"
         self.commands.append(f"q {' '.join(map(str, color))} RG {width} w {dash} {x1:.3f} {self.height-y1:.3f} m {x2:.3f} {self.height-y2:.3f} l S Q")
 
@@ -126,6 +126,15 @@ class Page:
 
     def restore(self):
         self.commands.append("Q")
+
+    def hatch(self, x, y, width, height, spacing=7):
+        """Diagonal waste marks at a fixed printed spacing, clipped to the region."""
+        self.clip(x, y, width, height)
+        for i in range(int((width + height) / spacing) + 2):
+            offset = -height + i * spacing
+            self.line(x + offset, y + height, x + offset + height, y,
+                      (.55, .55, .55), .45)
+        self.restore()
 
 
 class Document:

@@ -88,6 +88,8 @@ PDF paper is selected by CLI option `--paper-size a4` (default) or
 Diagram orientation is chosen to maximize printed size. IDs and dimensions
 use readable text, and boundaries are high contrast for printing. This does
 not change placements, stock counts or cutting dimensions.
+PDF and SVG use white parts with black outlines and diagonally hatched
+waste/trim. Cut lines are dashed. There are no colored part fills.
 
 Stdout is JSON. Exit 0: validated complete/partial result; 2: input/I/O error;
 3: result failed validation; 130: interrupted with no completed report. Missing

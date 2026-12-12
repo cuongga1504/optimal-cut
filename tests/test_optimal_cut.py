@@ -330,6 +330,36 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("Stock sheets required: 2", pages[0])
         self.assertIn("Quantity: 2 sheets using this layout", pages[1])
 
+    def test_pdf_and_svg_use_white_parts_and_hatched_waste(self):
+        data = sample()
+        data["parts"][0]["quantity"] = 1
+        data["stock"][0].update(quantity=1, trim_top=2, trim_left=2)
+        job, result = solve(data)
+        sheet = result["sheets"][0]
+        self.assertTrue(sheet["waste"])
+        svg = ET.fromstring(svg_for(sheet, 1, 1))
+        ns = {"s": "http://www.w3.org/2000/svg"}
+        blocks = svg.findall("s:g/s:rect", ns)
+        self.assertTrue(all(block.attrib["fill"] == "#fff" for block in blocks))
+        waste = [r for r in svg.findall("s:rect", ns) if r.attrib.get("fill", "").startswith("url(")]
+        self.assertEqual(len(waste), len(sheet["waste"]))
+        self.assertIsNotNone(svg.find("s:defs/s:pattern/s:path", ns))
+        document = pdf_report(job, result)
+        pages = pdf_page_texts(document)
+        self.assertIn("hatched: waste / trim", pages[1])
+        contents = []
+        for raw in re.findall(rb"stream\n(.*?)\nendstream", document, re.S):
+            decoded = zlib.decompress(raw)
+            if b"BT /F1" not in decoded:
+                continue
+            contents.append(decoded)
+            for red, green, blue in re.findall(rb"([\d.]+) ([\d.]+) ([\d.]+) (?:rg|RG)", decoded):
+                self.assertEqual(float(red), float(green))
+                self.assertEqual(float(green), float(blue))
+        diagram = contents[1]
+        self.assertEqual(diagram.count(b" re W n"), len(sheet["placements"]) + len(sheet["waste"]))
+        self.assertIn(b"1 1 1 rg", diagram)
+
 
 class CliTests(unittest.TestCase):
     def test_malformed_json_csv_and_invalid_result_have_structured_errors(self):

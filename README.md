@@ -100,6 +100,9 @@ python scripts/optimal_cut.py optimize --input assets/examples/mdf-588.json --ou
 
 Print on the matching paper size at actual size (100%) for the intended font
 size. Cutting dimensions come from the labels; the diagram is not a measuring template.
+Parts have white backgrounds and black outlines; waste and edge trims are
+diagonally hatched. PDF and SVG diagrams use no colored blocks and work with
+black-and-white printers. Dashed lines indicate cuts.
 
 ## Real examples
 

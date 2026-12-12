@@ -85,6 +85,8 @@ with the scripts so the bundled Vietnamese-capable font can be embedded.
 PDF defaults to A4 and chooses diagram orientation to maximize usable size.
 Use `--paper-size a3` when the user requests a larger A3 print. Print on matching
 paper at 100%; the drawing is not a dimensionally exact measuring template.
+Diagrams are monochrome: white part blocks, black outlines, diagonal hatching
+for waste/trim, and dashed cut lines. Preserve this print-friendly style.
 
 `partial` is an honest usable result; explain what remains. Do not claim a
 heuristic failure proves insufficient stock, or that any result is globally

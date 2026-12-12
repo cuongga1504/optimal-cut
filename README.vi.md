@@ -101,6 +101,9 @@ python scripts/optimal_cut.py optimize --input assets/examples/mdf-588.json --ou
 
 Chọn đúng khổ giấy và in ở kích thước thực (100%) để giữ cỡ chữ dự kiến.
 Cắt theo số đo ghi trên sơ đồ; không đo trực tiếp trên bản vẽ.
+Các khối chi tiết để nền trắng, viền đen; vùng thừa và phần xén cạnh được
+gạch chéo. Cả PDF và SVG đều không tô màu các khối, phù hợp máy in đen trắng.
+Nét đứt biểu thị đường cắt.
 
 ## Kết quả minh họa
 

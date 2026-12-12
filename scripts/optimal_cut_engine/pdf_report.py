@@ -5,10 +5,8 @@ from collections import Counter
 from .pdf import Document
 
 
-INK = (.12, .20, .25)
-TEAL = (.08, .38, .45)
-PALETTE = ((.85, .91, .99), (.83, .92, .84), (1, .90, .80),
-           (1, .95, .80), (.97, .81, .81), (.88, .84, .91))
+INK = (0, 0, 0)
+HEADING = (.15, .15, .15)
 
 
 class Report:
@@ -19,9 +17,9 @@ class Report:
 
     def start(self, title, landscape=False):
         self.page = self.document.page(landscape)
-        self.page.text(36, 26, "OPTIMAL CUT", 10, TEAL)
+        self.page.text(36, 26, "OPTIMAL CUT", 10, HEADING)
         self.page.text(36, 47, title, 21)
-        self.page.line(36, 79, self.page.width - 36, 79, (.76, .83, .85))
+        self.page.line(36, 79, self.page.width - 36, 79, (.8, .8, .8))
         self.y = 94
 
     def paragraph(self, text, size=10, color=INK):
@@ -37,9 +35,9 @@ class Report:
         widths = [w * (self.page.width - 72) / sum(widths) for w in widths]
 
         def heading(continued=False):
-            self.page.text(36, self.y, title + (" (continued)" if continued else ""), 13, TEAL)
+            self.page.text(36, self.y, title + (" (continued)" if continued else ""), 13, HEADING)
             self.y += 24
-            self.page.rect(36, self.y, sum(widths), 26, (.90, .95, .96))
+            self.page.rect(36, self.y, sum(widths), 26, (.94, .94, .94))
             x = 36
             for label, width in zip(headings, widths):
                 self.page.text(x + 5, self.y + 7, label, 8)
@@ -69,7 +67,7 @@ class Report:
                         self.page.text(x + 5, self.y + 6 + i * 13, line, 9)
                     del lines[:take]
                     x += width
-                self.page.line(36, self.y + height, self.page.width - 36, self.y + height, (.84, .88, .90))
+                self.page.line(36, self.y + height, self.page.width - 36, self.y + height, (.84, .84, .84))
                 self.y += height
                 if any(columns):
                     self.start("Unplaced parts (continued)" if title == "Unplaced inventory" else "Cutting order (continued)")
@@ -82,7 +80,7 @@ class Report:
         landscape_scale = min((portrait_height - 80) / sheet["length"], (portrait_width - 170) / sheet["width"])
         self.page = self.document.page(landscape_scale >= portrait_scale)
         self.page.text(24, 18, f"Cutting layout {pattern['id']}", 18)
-        self.page.text(self.page.width - 24, 22, "OPTIMAL CUT", 9, TEAL, "right")
+        self.page.text(self.page.width - 24, 22, "OPTIMAL CUT", 9, HEADING, "right")
         self.y = 48
         metadata = (f"{sheet['stock_id']} · {sheet['label']} · {sheet['material']} · "
                     f"{sheet['length']:g} × {sheet['width']:g} mm · grain: {sheet['grain']}")
@@ -101,11 +99,13 @@ class Report:
         page = self.page
         page.text(self.page.width / 2, top - 20, f"{sheet['length']:g} mm", 10, align="center")
         page.text(left - 12, top + height / 2, f"{sheet['width']:g} mm", 9, align="center", rotate=True)
-        page.rect(left, top, width, height, (.94, .95, .96), INK, .9)
+        page.rect(left, top, width, height, (1, 1, 1), INK, .9)
+        for x, y, w, h in sheet["waste"]:
+            page.hatch(left + x * scale, top + y * scale, w * scale, h * scale)
         for placement in sheet["placements"]:
             x, y, w, h = placement["rect"]
             px, py, pw, ph = left + x * scale, top + y * scale, w * scale, h * scale
-            page.rect(px, py, pw, ph, PALETTE[placement["part_index"] % len(PALETTE)], (.15, .18, .22), .7)
+            page.rect(px, py, pw, ph, (1, 1, 1), INK, .7)
             lines = [placement["part_id"], f"{w:g} × {h:g}"]
             size = min(16 if self.document.paper[0] > 600 else 14, max(8, min(pw / 5, ph / 3)))
             # Draw within the part boundary. For narrow strips rotate the label 90 degrees.
@@ -125,19 +125,19 @@ class Report:
         for cut in sheet["cuts"]:
             x1, y1, x2, y2 = cut["line"]
             page.line(left + x1 * scale, top + y1 * scale,
-                      left + x2 * scale, top + y2 * scale, (.60, .12, .12), .7, True)
+                      left + x2 * scale, top + y2 * scale, INK, .7, True)
         caption = top + height + 10
         unit = "sheet" if pattern["count"] == 1 else "sheets"
-        page.text(page.width / 2, caption, f"Quantity: {pattern['count']} {unit} using this layout", 16, TEAL, "center")
+        page.text(page.width / 2, caption, f"Quantity: {pattern['count']} {unit} using this layout", 16, HEADING, "center")
         page.text(page.width / 2, caption + 24,
-                  f"{len(sheet['placements'])} parts / sheet · {len(sheet['placements']) * pattern['count']} parts total · kerf {settings['blade_width']:g} mm · grey: waste · dashed: cuts",
+                  f"{len(sheet['placements'])} parts / sheet · {len(sheet['placements']) * pattern['count']} parts total · kerf {settings['blade_width']:g} mm · hatched: waste / trim · dashed: cuts",
                   10, align="center")
 
     def finish(self):
         total = len(self.document.pages)
         for i, page in enumerate(self.document.pages, 1):
             footer = page.height - 24
-            page.text(36, footer, "Optimal Cut · verified geometry and inventory", 8, (.4, .46, .5))
+            page.text(36, footer, "Optimal Cut · verified geometry and inventory", 8, (.45, .45, .45))
             page.text(page.width - 36, footer, f"{i} / {total}", 8, align="right")
         return self.document.finish()
 
@@ -149,7 +149,7 @@ def pdf_report(job, result, paper_size="a4"):
     report.start("Cutting order")
     report.paragraph(f"Stock sheets required: {summary['sheets_used']} · "
                      f"Parts: {summary['parts_placed']} / {summary['parts_requested']} · "
-                     f"Patterns: {summary['unique_patterns']}", 13, TEAL)
+                     f"Patterns: {summary['unique_patterns']}", 13, HEADING)
     report.paragraph(f"Method: {result['settings']['method']} · Kerf: {result['settings']['blade_width']:g} mm · "
                      f"Gross utilization: {summary['utilization_percent']:g}% · Status: {result['status']}")
     report.paragraph("Heuristic result; global optimality is not proven. Unplaced parts, if any, are listed at the end.", 9)
@@ -168,7 +168,7 @@ def pdf_report(job, result, paper_size="a4"):
         report.layout(pattern, result["sheets"][pattern["representative"]], result["settings"])
     if result["unplaced"]:
         report.start("Unplaced parts")
-        report.paragraph(f"{sum(p['quantity'] for p in result['unplaced'])} parts remain unplaced.", 13, TEAL)
+        report.paragraph(f"{sum(p['quantity'] for p in result['unplaced'])} parts remain unplaced.", 13, HEADING)
         report.paragraph("Not placed does not prove that stock is insufficient. Review material, dimensions, grain, trims and search settings.", 9)
         lookup = {p["id"]: p for p in parts}
         reasons = {"missing_material": "No matching material", "no_fitting_stock": "No fitting stock", "not_placed": "Not placed by search"}
