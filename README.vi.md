@@ -25,22 +25,27 @@ xuất JSON, sơ đồ SVG và báo cáo HTML mở offline. Thuật toán đư�
 Cần Git và Python 3.10+. Chọn **một** vị trí cài để tránh trùng skill.
 Nếu đã có thư mục `optimal-cut`, sao lưu trước khi cập nhật.
 
+### Cài đặt chỉ bằng một lệnh
+
+Chạy lệnh tương ứng với hệ điều hành. Git tự tạo các thư mục cha và cài đầy
+đủ skill vào `~/.agents/skills/optimal-cut`. Git từ chối ghi đè thư mục đã
+có nội dung.
+
 **Windows — PowerShell**
 
 ```powershell
-$skillsDir = Join-Path $HOME ".agents\skills"
-New-Item -ItemType Directory -Force -Path $skillsDir | Out-Null
-git clone https://github.com/cuongga1504/optimal-cut.git "$skillsDir/optimal-cut"
-python "$skillsDir/optimal-cut/scripts/optimal_cut.py" --help
+git clone https://github.com/cuongga1504/optimal-cut.git "$HOME/.agents/skills/optimal-cut"
 ```
 
 **macOS / Linux**
 
 ```sh
-mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/cuongga1504/optimal-cut.git "$HOME/.agents/skills/optimal-cut"
-python3 "$HOME/.agents/skills/optimal-cut/scripts/optimal_cut.py" --help
 ```
+
+Cài đặt hoàn tất khi lệnh trên thành công. Có thể kiểm tra thêm CLI bằng
+`python "$HOME/.agents/skills/optimal-cut/scripts/optimal_cut.py" --help` trên
+Windows, hoặc dùng `python3` với cùng đường dẫn trên macOS/Linux.
 
 Codex tự nhận skill cục bộ; khởi động lại nếu chưa thấy. Để chỉ dùng trong
 một repository, thay đích bằng `<repo>/.agents/skills/optimal-cut`.

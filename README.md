@@ -25,22 +25,27 @@ and an offline HTML report. Derived from the [Cut2dx SDK](https://github.com/cuo
 Requires Git and Python 3.10+. Choose **one** location; do not install duplicate
 copies. If `optimal-cut` already exists, back it up before updating.
 
+### One-command installation
+
+Run the command for your operating system. Git creates the parent directories
+and installs the complete skill into `~/.agents/skills/optimal-cut`. It refuses
+to overwrite an existing nonempty directory.
+
 **Windows — PowerShell**
 
 ```powershell
-$skillsDir = Join-Path $HOME ".agents\skills"
-New-Item -ItemType Directory -Force -Path $skillsDir | Out-Null
-git clone https://github.com/cuongga1504/optimal-cut.git "$skillsDir/optimal-cut"
-python "$skillsDir/optimal-cut/scripts/optimal_cut.py" --help
+git clone https://github.com/cuongga1504/optimal-cut.git "$HOME/.agents/skills/optimal-cut"
 ```
 
 **macOS / Linux**
 
 ```sh
-mkdir -p "$HOME/.agents/skills"
 git clone https://github.com/cuongga1504/optimal-cut.git "$HOME/.agents/skills/optimal-cut"
-python3 "$HOME/.agents/skills/optimal-cut/scripts/optimal_cut.py" --help
 ```
+
+Installation is complete after this command succeeds. Optionally check the
+CLI with `python "$HOME/.agents/skills/optimal-cut/scripts/optimal_cut.py" --help`
+on Windows, or `python3` with the same script path on macOS/Linux.
 
 Codex detects local skills automatically; restart it if necessary. For a
 repository-only installation, use `<repo>/.agents/skills/optimal-cut` instead.
