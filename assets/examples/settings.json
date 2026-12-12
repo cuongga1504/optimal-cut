@@ -1,0 +1,11 @@
+{
+  "units": "mm",
+  "settings": {
+    "method": "guillotine",
+    "blade_width": 4.5,
+    "optimization_level": 5,
+    "random_seed": 1,
+    "minimize_patterns": true,
+    "minimal_useful_size": 20
+  }
+}

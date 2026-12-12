@@ -1,0 +1,4 @@
+interface:
+  display_name: "Optimal Cut"
+  short_description: "Optimize rectangular cutting layouts with Python"
+  default_prompt: "Use $optimal-cut to collect the required cutting data and generate verified sheet layouts."
