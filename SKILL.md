@@ -75,7 +75,16 @@ python <skill-folder>/scripts/optimal_cut.py validate --input <output-folder>/jo
 Read [validation and interpretation](references/validation.md) for failures,
 partial jobs, area definitions, and cut-tree semantics. Report requested/placed
 counts, stock used, unique patterns, gross utilization, unplaced parts, and
-validation outcome. Link `report.html`, `result.json`, and relevant SVGs.
+validation outcome. Link `report.pdf`, `result.json`, and relevant SVGs.
+
+The PDF starts with stock quantities and the requested parts list; long lists
+continue before the diagrams. Each pattern has its own full page with
+the required sheet quantity below the vector diagram. Unplaced-part details
+are last. Do not create an HTML report as a substitute. Keep `assets/fonts/`
+with the scripts so the bundled Vietnamese-capable font can be embedded.
+PDF defaults to A4 and chooses diagram orientation to maximize usable size.
+Use `--paper-size a3` when the user requests a larger A3 print. Print on matching
+paper at 100%; the drawing is not a dimensionally exact measuring template.
 
 `partial` is an honest usable result; explain what remains. Do not claim a
 heuristic failure proves insufficient stock, or that any result is globally

@@ -4,6 +4,7 @@ import copy
 import csv
 import json
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -11,13 +12,15 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 
 from optimal_cut_engine.model import InputError, load_job, ticks
-from optimal_cut_engine.report import html_report, svg_for
+from optimal_cut_engine.report import svg_for
+from optimal_cut_engine.pdf_report import pdf_report
 from optimal_cut_engine.result import build_result, validate_result
 from optimal_cut_engine.search import optimize
 
@@ -46,6 +49,31 @@ def cli(*arguments, cwd=None):
     process = subprocess.run([sys.executable, str(SKILL / "scripts" / "optimal_cut.py"), *map(str, arguments)],
                              cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=120)
     return process, json.loads(process.stdout)
+
+
+def pdf_page_texts(document):
+    """Read the PDF's Unicode text mapping and page content without dependencies."""
+    objects = {int(number): value for number, value in
+               re.findall(rb"(\d+) 0 obj\n(.*?)\nendobj", document, re.S)}
+
+    def stream(value):
+        raw = value.split(b"stream\n", 1)[1].rsplit(b"\nendstream", 1)[0]
+        return zlib.decompress(raw)
+
+    font = next(value for value in objects.values() if b"/Subtype /Type0" in value)
+    cmap = stream(objects[int(re.search(rb"/ToUnicode (\d+) 0 R", font)[1])])
+    mapping = {int(a, 16): bytes.fromhex(b.decode("ascii")).decode("utf-16-be")
+               for a, b in re.findall(rb"<([0-9A-F]{4})> <([0-9A-F]+)>", cmap)}
+    pages = []
+    for value in objects.values():
+        if not re.search(rb"/Type /Page\s", value):
+            continue
+        content = stream(objects[int(re.search(rb"/Contents (\d+) 0 R", value)[1])])
+        lines = []
+        for encoded in re.findall(rb"<([0-9A-F]*)> Tj", content):
+            lines.append("".join(mapping[int(encoded[i:i+4], 16)] for i in range(0, len(encoded), 4)))
+        pages.append("\n".join(lines))
+    return pages
 
 
 class InputTests(unittest.TestCase):
@@ -234,10 +262,73 @@ class ValidationTests(unittest.TestCase):
     def test_report_escapes_names_and_svg_is_well_formed(self):
         svg = svg_for(self.result["sheets"][0], 1, 1)
         ET.fromstring(svg)
-        report = html_report(self.result, [svg])
-        self.assertNotIn("<test>", report)
-        self.assertIn("&lt;test&gt;", report)
-        self.assertNotIn("<script", report)
+        report = pdf_report(self.job, self.result)
+        self.assertIn("&lt;test&gt;", svg)
+        self.assertTrue(report.startswith(b"%PDF-1.7"))
+        self.assertNotIn(b"/JavaScript", report)
+        pages = pdf_page_texts(report)
+        self.assertIn("Cánh, tủ <test>", pages[0])
+        self.assertIn("Stock sheets required: 1", pages[0])
+        self.assertIn("Parts to cut", pages[0])
+        self.assertEqual(len(pages), 2)
+        self.assertIn("Cutting layout 1", pages[1])
+        self.assertIn("Quantity: 1 sheet using this layout", pages[1])
+
+    def test_pdf_unplaced_is_last_and_contains_full_part_information(self):
+        data = sample()
+        data["stock"][0]["quantity"] = 1
+        data["parts"][0]["quantity"] = 5
+        data["parts"].append(dict(data["parts"][0], id="P2", material="Other material"))
+        job, result = solve(data)
+        pages = pdf_page_texts(pdf_report(job, result))
+        self.assertIn("Parts to cut", pages[0])
+        self.assertIn("Cutting layout 1", pages[1])
+        self.assertIn("Unplaced parts", pages[-1])
+        self.assertIn("Other material", pages[-1])
+        self.assertIn("No matching material", pages[-1])
+        self.assertIn("Not placed by search", pages[-1])
+
+    def test_pdf_all_unplaced_does_not_create_an_empty_layout(self):
+        data = sample()
+        data["parts"][0]["length"] = 200
+        job, result = solve(data)
+        pages = pdf_page_texts(pdf_report(job, result))
+        self.assertEqual(len(pages), 2)
+        self.assertIn("Stock sheets required: 0", pages[0])
+        self.assertIn("No fitting stock", pages[-1])
+        self.assertFalse(any("Cutting layout" in page for page in pages))
+
+    def test_pdf_long_tables_and_cells_paginate_without_losing_rows(self):
+        data = sample()
+        data["parts"] = [dict(data["parts"][0], id=f"P{i}", quantity=1,
+                              label="Ván " + "rất dài " * (160 if i == 0 else 2)) for i in range(40)]
+        job = load_job(data)
+        result = build_result(job, [], 0)
+        document = pdf_report(job, result)
+        pages = pdf_page_texts(document)
+        self.assertGreater(len(pages), 5)
+        self.assertIn("P0 · Ván", pages[0])
+        joined = "\n".join(pages)
+        for i in range(40):
+            self.assertIn(f"P{i} · Ván", joined)
+        self.assertTrue(pages[-1].startswith("OPTIMAL CUT\nUnplaced"))
+
+    def test_pdf_nfc_and_unsupported_scripts_remain_visible(self):
+        data = sample()
+        data["parts"][0]["label"] = "Va\u0301n \u6728"
+        job, result = solve(data)
+        pages = pdf_page_texts(pdf_report(job, result))
+        self.assertIn("Ván [U+6728]", pages[0])
+
+    def test_pdf_a3_print_size_and_repeated_pattern_quantities(self):
+        data = sample()
+        data["parts"][0]["quantity"] = 8
+        job, result = solve(data)
+        report = pdf_report(job, result, "a3")
+        pages = pdf_page_texts(report)
+        self.assertIn(b"/MediaBox [0 0 841.89 1190.55]", report)
+        self.assertIn("Stock sheets required: 2", pages[0])
+        self.assertIn("Quantity: 2 sheets using this layout", pages[1])
 
 
 class CliTests(unittest.TestCase):
@@ -321,7 +412,9 @@ class CliTests(unittest.TestCase):
                                       "--output", str(folder / "result")], cwd=folder, capture_output=True,
                                      text=True, encoding="utf-8", timeout=120)
             self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
-            self.assertTrue((folder / "result/report.html").is_file())
+            self.assertTrue((folder / "result/report.pdf").read_bytes().startswith(b"%PDF-"))
+            self.assertFalse((folder / "result/report.html").exists())
+            self.assertTrue((destination / "assets/fonts/OFL.txt").is_file())
 
 
 if __name__ == "__main__":

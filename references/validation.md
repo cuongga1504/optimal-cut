@@ -56,6 +56,13 @@ It also builds and extracts the ZIP and executes it with Python site packages
 disabled from a different working directory. Repository CI runs the same suite
 on Windows, Linux and macOS with Python 3.10 and 3.14.
 
+PDF checks cover first-page parts/stock, pattern quantities, last-page unplaced
+inventory, all-unplaced jobs, long table pagination and Vietnamese text.
+When changing report layout, also render the PDFs with Poppler and visually
+inspect complete, partial and long-list examples. The PDF embeds the bundled
+Noto Sans font; unsupported glyphs use visible code-point notation. JSON and
+SVG retain the original labels.
+
 Build a distribution with `python scripts/package_skill.py --output optimal-cut.zip`.
 It includes this complete folder (including tests/examples), excludes caches,
 and prints its SHA-256. Use `--force` only to replace an existing distribution.

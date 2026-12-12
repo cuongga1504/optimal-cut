@@ -78,8 +78,16 @@ See the matching three files in `assets/examples/`. Do not combine with `--input
   complete/partial status, elapsed_ms, statistics, individual sheets, grouped
   patterns, unplaced inventory and validation.
 - `layout-001.svg`, etc.: one drawing per grouped pattern with repeat count.
-- `report.html`: standalone embedded drawings, inventories and cut lists. No
-  network resources; user text is escaped.
+- `report.pdf`: first page starts with required stock quantities and the cutting
+  list (long tables continue before layouts). Each pattern has a full page
+  with vector geometry and its sheet quantity below. Unplaced parts appear last.
+  Noto Sans is embedded; no browser, network or external PDF package is needed.
+
+PDF paper is selected by CLI option `--paper-size a4` (default) or
+`--paper-size a3`, independently of the optimization settings/input digest.
+Diagram orientation is chosen to maximize printed size. IDs and dimensions
+use readable text, and boundaries are high contrast for printing. This does
+not change placements, stock counts or cutting dimensions.
 
 Stdout is JSON. Exit 0: validated complete/partial result; 2: input/I/O error;
 3: result failed validation; 130: interrupted with no completed report. Missing

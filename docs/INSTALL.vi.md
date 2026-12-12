@@ -79,7 +79,10 @@ python scripts/optimal_cut.py validate --input output/first-check/job.json --res
 
 Trên macOS/Linux dùng `python3`. Thư mục kết quả phải mới hoặc đang trống;
 đổi tên khi kiểm tra lại. Kết quả mong đợi: `complete`, đủ **8 chi tiết trên
-1 tấm**, `valid: true`. Mở `output/first-check/report.html`.
+1 tấm**, `valid: true`. Mở `output/first-check/report.pdf`.
+PDF bắt đầu bằng đơn cắt và số ván cần dùng, tiếp theo là các trang sơ đồ lớn,
+cuối cùng mới tới chi tiết rớt. Khổ giấy mặc định A4; thêm `--paper-size a3`
+vào lệnh optimize khi muốn in lớn trên A3. Chọn đúng khổ giấy khi in.
 
 Muốn thử bộ lớn, thay đầu vào bằng `assets/examples/mdf-588.json` và chọn
 thư mục kết quả mới: **588 chi tiết, 49 tấm, 1 mẫu, hiệu suất ván thô 91,7%**.

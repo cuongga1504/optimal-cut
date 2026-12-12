@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 
 from optimal_cut_engine.model import InputError, load_job, read_csv, read_json
-from optimal_cut_engine.report import html_report, svg_for
+from optimal_cut_engine.report import svg_for
+from optimal_cut_engine.pdf_report import pdf_report
 from optimal_cut_engine.result import build_result, validate_result
 from optimal_cut_engine.search import optimize
 
@@ -27,6 +28,7 @@ def main(argv=None):
     run.add_argument("--stock-csv", type=Path)
     run.add_argument("--settings", type=Path, help='JSON object containing "units" and "settings"')
     run.add_argument("--output", type=Path, required=True, help="New or empty output directory")
+    run.add_argument("--paper-size", choices=("a4", "a3"), default="a4", help="PDF paper size (default: a4); diagram orientation is chosen to maximize size")
     audit = commands.add_parser("validate", help="Independently verify a result against the original job")
     audit.add_argument("--input", type=Path, required=True)
     audit.add_argument("--result", type=Path, required=True)
@@ -61,13 +63,13 @@ def main(argv=None):
             return 3
         result["validation"] = checked
         svgs = [svg_for(result["sheets"][p["representative"]], p["id"], p["count"]) for p in result["patterns"]]
-        document = html_report(result, svgs)
+        document = pdf_report(job, result, args.paper_size)
         args.output.mkdir(parents=True, exist_ok=True)
         (args.output / "job.json").write_text(json.dumps(job.data, ensure_ascii=False, indent=2), encoding="utf-8")
         (args.output / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
         for i, svg in enumerate(svgs, 1):
             (args.output / f"layout-{i:03d}.svg").write_text(svg, encoding="utf-8")
-        (args.output / "report.html").write_text(document, encoding="utf-8")
+        (args.output / "report.pdf").write_bytes(document)
         emit({"status": result["status"], "summary": result["summary"], "elapsed_ms": result["elapsed_ms"],
               "output": str(args.output.resolve()), "validation": checked})
         return 0

@@ -79,7 +79,11 @@ python scripts/optimal_cut.py validate --input output/first-check/job.json --res
 
 Use `python3` on macOS/Linux. The output directory must be new or empty;
 choose a different name when repeating the check. Expect `complete`, **8
-parts on 1 sheet**, and `valid: true`. Open `output/first-check/report.html`.
+parts on 1 sheet**, and `valid: true`. Open `output/first-check/report.pdf`.
+The PDF starts with the order and stock requirements, followed by large
+diagram pages and any unplaced parts last. Default paper is A4; append
+`--paper-size a3` to the optimize command for larger A3 prints. Use the matching
+paper size when printing.
 
 For a larger example, substitute `assets/examples/mdf-588.json` and a new
 output folder: expect **588 parts, 49 sheets, 1 pattern, 91.7% gross utilization**.

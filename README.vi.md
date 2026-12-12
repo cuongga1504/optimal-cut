@@ -6,10 +6,10 @@
 
 Optimal Cut là bộ Agent Skill kèm engine Python độc lập để tối ưu cắt hình
 chữ nhật. Engine xét nguyên liệu, thớ gỗ, tồn kho, mạch cưa và xén cạnh, rồi
-xuất JSON, sơ đồ SVG và báo cáo HTML mở offline. Thuật toán được viết lại từ
+xuất JSON, sơ đồ SVG và báo cáo PDF để xem và in. Thuật toán được viết lại từ
 [SDK Cut2dx](https://github.com/cuongga1504/Cut2dx).
 
-![Báo cáo cắt 588 chi tiết: 49 tấm và một mẫu lặp](docs/images/report-desktop.png)
+![Báo cáo cắt 588 chi tiết: 49 tấm và một mẫu lặp](docs/images/report-layout.png)
 
 ## Chức năng
 
@@ -82,8 +82,25 @@ python scripts/optimal_cut.py optimize --input assets/examples/job.json --output
 python scripts/optimal_cut.py validate --input output/demo/job.json --result output/demo/result.json
 ```
 
-Trên macOS/Linux dùng `python3`. Mở `output/demo/report.html` bằng trình duyệt.
+Trên macOS/Linux dùng `python3`. Mở `output/demo/report.pdf` bằng ứng dụng đọc PDF.
 Ví dụ nhỏ xếp đủ **8 chi tiết trên 1 tấm**. Engine cũng nhận dữ liệu CSV.
+
+PDF bắt đầu bằng số tấm ván sử dụng và danh sách chi tiết cần cắt. Nếu danh
+sách dài, bảng tiếp tục ở các trang tổng hợp kế tiếp. Mỗi mẫu cắt có một
+trang riêng, sơ đồ vector lớn và số tấm cần cắt ngay bên dưới. Chi tiết
+rớt được liệt kê ở cuối, gồm số lượng, kích thước, nguyên liệu và lý do.
+Engine không còn xuất báo cáo HTML.
+
+**Khi in giấy:** mặc định là A4. Trang sơ đồ tự chọn hướng dọc hoặc ngang để
+phóng sơ đồ lớn nhất, tăng cỡ chữ mã chi tiết/kích thước và dùng đường biên
+đậm, tương phản rõ. Thêm `--paper-size a3` để in lớn hơn trên giấy A3:
+
+```sh
+python scripts/optimal_cut.py optimize --input assets/examples/mdf-588.json --output output/large-print --paper-size a3
+```
+
+Chọn đúng khổ giấy và in ở kích thước thực (100%) để giữ cỡ chữ dự kiến.
+Cắt theo số đo ghi trên sơ đồ; không đo trực tiếp trên bản vẽ.
 
 ## Kết quả minh họa
 
@@ -92,13 +109,15 @@ chi tiết trên 49 tấm**, dùng **1 mẫu cắt lặp** và đạt **91,7% hi
 diện tích ván thô**. Các con số này thuộc bộ dữ liệu mẫu, không phải cam kết
 cho mọi đơn cắt.
 
-| Sơ đồ của bộ 588 chi tiết | Báo cáo ở kích thước mobile |
+| Trang đầu: đơn cắt và ván sử dụng | Trang cuối: chi tiết rớt (ví dụ partial) |
 | --- | --- |
-| ![Mẫu cắt MDF được lặp lại](docs/images/layout-mdf.png) | ![Báo cáo cắt thật xem trên mobile](docs/images/report-mobile.png) |
+| ![Trang tổng hợp PDF](docs/images/report-overview.png) | ![Trang chi tiết rớt của PDF](docs/images/report-unplaced.png) |
 
 - [Dữ liệu 588 chi tiết](assets/examples/mdf-588.json)
-- [Báo cáo HTML mẫu](docs/examples/mdf-588/report.html) — mở cục bộ sau khi clone/tải về.
+- [Báo cáo PDF mẫu](docs/examples/mdf-588/report.pdf) — có trang tổng hợp và trang riêng cho sơ đồ cắt.
 - [Sơ đồ vector SVG](docs/examples/mdf-588/layout-001.svg)
+- [PDF đơn partial có chi tiết rớt ở cuối](docs/examples/partial/report.pdf)
+- [Bản A3 để in lớn](docs/examples/mdf-588/report-a3.pdf)
 
 ## Dành cho agent khác và người đóng góp
 
@@ -119,4 +138,5 @@ Engine dùng heuristic, không chứng minh tối ưu toàn cục. CLI thành c�
 có thể trả trạng thái `partial`; luôn kiểm tra chi tiết chưa xếp. V1 hỗ trợ
 hình chữ nhật kích thước nguyên mm và hình học mạch cưa 0,1 mm; chưa đọc XLSX
 hoặc sinh mã máy. Nội dung báo cáo hiện dùng tiếng Anh; tài liệu có hai bản
-tiếng Anh và tiếng Việt.
+tiếng Anh và tiếng Việt. PDF nhúng [font Noto Sans](assets/fonts/README.md);
+ký tự ngoài phạm vi font được ghi rõ bằng `[U+XXXX]`, không để glyph trống.

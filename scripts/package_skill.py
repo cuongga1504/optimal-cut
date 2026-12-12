@@ -22,7 +22,7 @@ def main():
     if destination.suffix.lower() != ".zip":
         parser.error("Output must have a .zip extension.")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    allowed = {".md", ".yaml", ".json", ".csv", ".py", ".png", ".svg", ".html"}
+    allowed = {".md", ".yaml", ".json", ".csv", ".py", ".png", ".svg", ".pdf", ".ttf", ".txt"}
     files = [p for p in sorted(root.rglob("*")) if p.is_file() and p.suffix in allowed
              and p.relative_to(root).parts[0] not in {"dist", "output"}
              and not any(part.startswith(".") or part == "__pycache__" for part in p.relative_to(root).parts)]

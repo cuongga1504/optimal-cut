@@ -7,9 +7,9 @@
 Optimal Cut is a portable Agent Skill and a standalone Python engine for
 rectangular cutting optimization. It accounts for material, grain direction,
 stock quantities, saw kerf, and edge trims, then produces JSON, SVG layouts,
-and an offline HTML report. Derived from the [Cut2dx SDK](https://github.com/cuongga1504/Cut2dx).
+and an print-ready PDF report. Derived from the [Cut2dx SDK](https://github.com/cuongga1504/Cut2dx).
 
-![588-part cutting report: 49 sheets and one repeated pattern](docs/images/report-desktop.png)
+![588-part cutting report: 49 sheets and one repeated pattern](docs/images/report-layout.png)
 
 ## What it does
 
@@ -81,8 +81,25 @@ python scripts/optimal_cut.py optimize --input assets/examples/job.json --output
 python scripts/optimal_cut.py validate --input output/demo/job.json --result output/demo/result.json
 ```
 
-Use `python3` on macOS/Linux. Open `output/demo/report.html` in a browser.
+Use `python3` on macOS/Linux. Open `output/demo/report.pdf` in a PDF viewer.
 The small example places **8 parts on 1 sheet**. CSV input is also supported.
+
+The PDF begins with stock quantities and the parts list. Long lists continue
+onto additional overview pages. Each cutting pattern then gets a full
+page with a large vector diagram and its required sheet quantity directly
+below. Any unplaced parts are listed on the final pages, with quantities,
+dimensions, materials and reasons. No HTML report is generated.
+
+**For printing:** A4 is the default. Diagram pages automatically choose
+portrait or landscape to maximize the drawing, with high-contrast boundaries
+and larger part IDs/dimensions. Add `--paper-size a3` for a larger physical print:
+
+```sh
+python scripts/optimal_cut.py optimize --input assets/examples/mdf-588.json --output output/large-print --paper-size a3
+```
+
+Print on the matching paper size at actual size (100%) for the intended font
+size. Cutting dimensions come from the labels; the diagram is not a measuring template.
 
 ## Real examples
 
@@ -91,13 +108,15 @@ dataset places **588 / 588 parts on 49 sheets**, with **1 repeated pattern**
 and **91.7% gross material utilization**. Counts apply to this dataset, not
 every cutting job.
 
-| A layout from the 588-part dataset | Report at a mobile viewport |
+| First page: order and stock requirements | Last pages: unplaced parts (partial example) |
 | --- | --- |
-| ![Repeated MDF cutting pattern](docs/images/layout-mdf.png) | ![Actual cutting report viewed on mobile](docs/images/report-mobile.png) |
+| ![PDF order summary](docs/images/report-overview.png) | ![PDF unplaced-parts appendix](docs/images/report-unplaced.png) |
 
 - [588-part input](assets/examples/mdf-588.json)
-- [Downloadable example report](docs/examples/mdf-588/report.html) — open locally after cloning/downloading.
+- [Downloadable example report](docs/examples/mdf-588/report.pdf) — includes an order page and a full-page cutting diagram.
 - [Vector cutting layout](docs/examples/mdf-588/layout-001.svg)
+- [Partial-job PDF with unplaced parts at the end](docs/examples/partial/report.pdf)
+- [A3 large-print version](docs/examples/mdf-588/report-a3.pdf)
 
 ## For other agents and contributors
 
@@ -118,4 +137,6 @@ The engine uses heuristics and does not prove global optimality. A successful
 CLI exit may still contain a `partial` result; inspect unplaced parts.
 V1 supports integer-mm rectangles and 0.1-mm kerf geometry; it does not read
 XLSX or generate machine toolpaths. Report content is currently in English;
-the documentation is available in both English and Vietnamese.
+the documentation is available in both English and Vietnamese. The PDF embeds
+the bundled [Noto Sans font](assets/fonts/README.md); unsupported characters
+outside its coverage use visible `[U+XXXX]` notation rather than blank glyphs.
